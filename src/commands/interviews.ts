@@ -18,6 +18,14 @@ async function output(run: () => Promise<unknown>, format?: "json") {
 export function createInterviewsCommand(): Command {
   const interviews = new Command("interviews").description("Configure future ElevenLabs interviews without starting a call");
   const settings = interviews.command("settings").description("Edit shared questions, guidance and advanced ElevenLabs settings");
+  settings.addHelpText("after", [
+    "",
+    "New templates and demos include this paragraph in instructions:",
+    "  Prefix each spoken interview question with the [brisk] audio tag.",
+    "With a verified compatible voice, Pointed tags the recording disclosure and asks",
+    "the interviewer to tag each question. Other voices use plain speech.",
+    "Keep openingQuestion in plain text. Remove the paragraph for custom pacing.",
+  ].join("\n"));
   settings.command("list").addOption(kindOption()).option("--cursor <cursor>", "Continue from nextCursor")
     .option("--limit <count>", "Page size, 1 to 25", Number, 25)
     .action((options: { kind: Kind; cursor?: string; limit: number }) => output(async () => {

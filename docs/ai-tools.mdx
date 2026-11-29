@@ -35,6 +35,8 @@ The documentation server searches and reads the published CLI guides. It also of
 
 An agent with terminal access can use the installed CLI after you complete [authentication](/docs/authentication). Start with `pointed auth whoami`, `pointed --help`, and read commands such as `pointed accounts list` to confirm the intended account and operation.
 
+The [Pointed CLI skill](https://docs.usepointed.ai/skill.md) covers template setup, interview delivery, exports and webhooks. Agents can discover it through the [skills index](https://docs.usepointed.ai/.well-known/skills/index.json). When editing how an interviewer speaks, follow the [voice delivery guide](/docs/story-templates#voice-delivery) for the exact `[brisk]` instruction and its supported models.
+
 Review customer records and recipient selections before a write. Creating contacts or campaigns, enrolling accounts, and generating links change workspace data. Sending or reminding an invitation contacts a customer and should follow your explicit approval.
 
 For batch operations, inspect the JSON output and exit status. A nonzero exit can include successful items alongside failures; [response export manifests](/docs/response-exports) preserve each outcome. Check what succeeded before retrying.

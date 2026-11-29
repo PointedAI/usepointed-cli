@@ -191,7 +191,7 @@ Replaces the settings of a target. A save applies to interviews prepared after i
 | `expectedRevision` | integer | Yes | The `revision` you read. |
 | `openingQuestion` | string | Yes | The first question, 1 to 1,000 characters. |
 | `context` | string | Yes | Background for the interviewer, up to 24,000 characters. |
-| `instructions` | string | Yes | Guidance for the interviewer, up to 11,800 characters. |
+| `instructions` | string | Yes | Guidance for the interviewer, up to 11,800 characters. See [Voice delivery](/docs/story-templates#voice-delivery) for the default `[brisk]` cue and custom pacing. |
 | `elevenLabsSettingsJson` | string | No | Advanced voice settings as JSON text, up to 64,000 characters. It uses the names of the ElevenLabs `conversation_config` format. `"{}"` selects Pointed's defaults. Leave it out to keep the saved value. |
 | `interviewChannel` | string or null | No | Story templates only. `phone`, `browser`, `browser_audio`, `browser_video` or `participant_choice`. `null` removes the setting, which allows phone and browser voice. Leave it out to keep the saved value. |
 | `pendingUpdates` | array | No | Story templates only. Up to 100 existing links to move to the new settings. Each entry is `{"inviteId": "...", "expectedRevision": 0}`, taken from [List pending updates](#list-pending-updates). |

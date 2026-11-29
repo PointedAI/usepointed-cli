@@ -106,6 +106,18 @@ The app's Interview settings page saves the name, goal, length, participant chan
 
 Auto-add by itself affects future contact enrollment, so it does not require an unstarted-interview review. A template-wide auto-add change still replaces the per-account choices described above.
 
+### Voice delivery
+
+New ElevenLabs interview templates and Demo Mode links include this sentence in `instructions`. To opt an existing template or demo into the same delivery, add the sentence as its own paragraph. Keep `openingQuestion` in plain text.
+
+```text
+Prefix each spoken interview question with the [brisk] audio tag.
+```
+
+When Pointed verifies that the channel uses a supported ElevenLabs speech model (v3, v3 Conversational, v4 or v4 Turbo), it adds `[brisk]` to the spoken recording disclosure and asks the interviewer to use the cue on each question. If the model is unknown or unsupported, Pointed leaves the cue out of the disclosure and question instructions. Your other guidance still applies.
+
+Remove the sentence to use your own pacing instructions. Existing templates and demos keep their saved instructions until you edit them. Edits apply to future interviews by default. You can also [select eligible unstarted invitations](/docs/api/interview-settings#list-pending-updates) when saving a template. Interviews already underway keep their saved settings.
+
 ## Test a saved template and open its results
 
 In the app, open **Interview settings → Test**. On a template with no recipients, you can also choose **Test it yourself**. The dialog prepares a private interview using the last saved settings. Save any draft changes you want to hear first.
