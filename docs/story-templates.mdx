@@ -108,13 +108,15 @@ Auto-add by itself affects future contact enrollment, so it does not require an 
 
 ### Voice delivery
 
-New ElevenLabs interview templates and Demo Mode links include this sentence in `instructions`. To opt an existing template or demo into the same delivery, add the sentence as its own paragraph. Keep `openingQuestion` in plain text.
+New ElevenLabs interview templates and Demo Mode links include this sentence in `instructions`. To request the same delivery on an existing template or demo, add the sentence as its own paragraph. Keep `openingQuestion` in plain text.
 
 ```text
 Prefix each spoken interview question with the [brisk] audio tag.
 ```
 
-When Pointed verifies that the channel uses a supported ElevenLabs speech model (v3, v3 Conversational, v4 or v4 Turbo), it adds `[brisk]` to the spoken recording disclosure and asks the interviewer to use the cue on each question. If the model is unknown or unsupported, Pointed leaves the cue out of the disclosure and question instructions. Your other guidance still applies.
+When Pointed verifies that the channel uses a supported ElevenLabs speech model for English (v3, v3 Conversational, v4 or v4 Turbo), it adds `[brisk]` to the spoken recording disclosure and asks the interviewer to use the cue on each question. If the model is unknown or unsupported, Pointed leaves the cue out of the disclosure and question instructions. Your other guidance still applies.
+
+Pointed periodically verifies the standard channel presets. An older custom voice configuration may lack that verification even if it uses a supported model. Editing only the guidance, saving unchanged tuning, or reading `settings provider` preserves the old configuration. To enable the cue on future interviews with custom tuning, save a provider settings change that creates a new configuration and verifies a compatible English speech model. The provider read shows the base `tts.model_id`. An English language preset, an alternative voice's model family, or realtime speech routing can change which model speaks.
 
 Remove the sentence to use your own pacing instructions. Existing templates and demos keep their saved instructions until you edit them. Edits apply to future interviews by default. You can also [select eligible unstarted invitations](/docs/api/interview-settings#list-pending-updates) when saving a template. Interviews already underway keep their saved settings.
 

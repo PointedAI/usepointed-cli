@@ -340,7 +340,7 @@ GET /api/cli/v1/interview-settings/{kind}/{id}/provider
 
 **Authorization:** scope `pointed:read`. A user-backed credential.
 
-Returns the voice settings that interviews for this target use, with every default filled in. Read it before you write `elevenLabsSettingsJson`, to see the values you would change. This route changes nothing.
+Returns the channel's base tuning, including defaults. Read it before editing `elevenLabsSettingsJson`. The `tts.model_id` value identifies the base model. An English language preset, an alternative voice's model family, or realtime routing can affect speech. This read alone cannot establish audio-tag or numeric-speed support, or refresh model verification on an older custom configuration. See [Voice delivery](/docs/story-templates#voice-delivery).
 
 **Path parameters**
 

@@ -136,13 +136,13 @@ Recognized column names (case-insensitive, flexible matching):
 
 Export the target's editable settings with `pointed interviews settings get <id> --kind story_template > interview-settings.json` or use `--kind demo` for a Demo Mode link. Keep `expectedRevision` and the organizer's existing wording. Keep `openingQuestion` in plain text.
 
-New ElevenLabs templates and demos include this paragraph in `instructions`. Add it to an existing target when the user wants the same delivery, or remove it for custom pacing.
+New ElevenLabs templates and demos include this paragraph in `instructions`. Add it to existing guidance when requested, or remove it for custom pacing. Pointed periodically verifies standard presets. An older custom configuration without a verified English speech model needs a provider settings change that creates a freshly inspected configuration. A guidance-only save, an unchanged tuning save, or a provider read preserves the old configuration.
 
 ```text
 Prefix each spoken interview question with the [brisk] audio tag.
 ```
 
-With a verified compatible speech model, Pointed prefixes the recording disclosure with `[brisk]` and asks the interviewer to tag each spoken question. When the model is unknown or unsupported, Pointed omits the stock cue and keeps the other instructions. Save edits with `pointed interviews settings set <id> --kind story_template --file interview-settings.json` (use `--kind demo` for a demo). Edits apply to future interviews by default. Only explicitly selected eligible unstarted invitations can take a template update. Started interviews keep their settings. [Voice delivery](https://docs.usepointed.ai/docs/story-templates#voice-delivery) · [Settings API](https://docs.usepointed.ai/docs/api/interview-settings)
+The base `tts.model_id` from `settings provider` alone cannot establish tag or numeric-speed support. English language presets, alternative voices and realtime routing can change which model speaks. With a verified compatible English speech model, Pointed prefixes the recording disclosure with `[brisk]` and asks the interviewer to tag each spoken question. When the model is unknown or unsupported, Pointed omits the stock cue and keeps the other instructions. Save edits with `pointed interviews settings set <id> --kind story_template --file interview-settings.json` (use `--kind demo` for a demo). Edits apply to future interviews by default. Only explicitly selected eligible unstarted invitations can take a template update. Started interviews keep their settings. [Voice delivery](https://docs.usepointed.ai/docs/story-templates#voice-delivery) · [Settings API](https://docs.usepointed.ai/docs/api/interview-settings)
 
 ### Bulk import with template enrollment
 
