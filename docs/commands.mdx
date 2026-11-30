@@ -172,7 +172,9 @@ pointed interviews settings provider --kind demo --id <targetId> --channel brows
 pointed interviews settings set <targetId> --kind demo --file interview-settings.json
 ```
 
-`settings get` exports `expectedRevision`, `openingQuestion`, `context`, `instructions`, and `elevenLabsSettingsJson`. Advanced JSON uses native ElevenLabs `conversation_config` names. `{}` uses Pointed's standard connection defaults; inspect effective model, voice, turn and other tuning values with `settings provider` before changing them. Use `--channel phone` for phone defaults. Web voice and web video share the `browser_audio` provider settings. Provider credentials, tools, consent and security remain managed by Pointed.
+`settings get` exports `expectedRevision`, `openingQuestion`, `context`, `instructions`, and `elevenLabsSettingsJson`. Advanced JSON uses native ElevenLabs `conversation_config` names. `{}` uses Pointed's standard connection defaults. Use `settings provider` to inspect the base voice and turn settings. Its `tts.model_id` alone cannot confirm English audio-tag or numeric-speed support. Use `--channel phone` for phone defaults. Web voice and web video share the `browser_audio` provider settings. Provider credentials, tools, consent and security remain managed by Pointed.
+
+For the default `[brisk]` cue, supported speech models and how to customize pacing in `instructions`, see [Voice delivery](/docs/story-templates#voice-delivery).
 
 With CLI version 0.5.0 or later, template settings files also include `interviewChannel`. Use `browser` for a web interview with an optional camera, `browser_video` to require camera consent, or `browser_audio` for voice only. Choose `phone` for phone only or `participant_choice` to offer phone and web with an optional camera. A saved `null` preserves the older phone and web voice choices.
 

@@ -18,6 +18,16 @@ async function output(run: () => Promise<unknown>, format?: "json") {
 export function createInterviewsCommand(): Command {
   const interviews = new Command("interviews").description("Configure future ElevenLabs interviews without starting a call");
   const settings = interviews.command("settings").description("Edit shared questions, guidance and advanced ElevenLabs settings");
+  settings.addHelpText("after", [
+    "",
+    "New templates and demos include this paragraph in instructions:",
+    "  Prefix each spoken interview question with the [brisk] audio tag.",
+    "With a verified compatible English speech model, Pointed tags the recording disclosure",
+    "and asks the interviewer to tag each question. Other voices omit the cue.",
+    "Older custom voices without verification need a provider settings change that",
+    "creates a freshly inspected configuration. A guidance edit alone keeps the old one.",
+    "Keep openingQuestion in plain text. Remove the paragraph for custom pacing.",
+  ].join("\n"));
   settings.command("list").addOption(kindOption()).option("--cursor <cursor>", "Continue from nextCursor")
     .option("--limit <count>", "Page size, 1 to 25", Number, 25)
     .action((options: { kind: Kind; cursor?: string; limit: number }) => output(async () => {
@@ -46,7 +56,13 @@ export function createInterviewsCommand(): Command {
     }));
   settings.command("provider").addOption(kindOption()).requiredOption("--id <id>", "ID returned by settings list")
     .addOption(new Option("--channel <channel>", "Read the saved provider for this channel").choices(["browser_audio", "phone"]).makeOptionMandatory())
-    .description("Inspect effective model, voice and turn defaults before editing")
+    .description("Read the channel's base speech model, voice and turn settings")
+    .addHelpText("after", [
+      "",
+      "English-language, voice-family or realtime settings can override the base model.",
+      "Its ID alone cannot confirm audio-tag or numeric-speed support. To inspect a new",
+      "custom configuration, use settings set to save an intended change to elevenLabsSettingsJson.",
+    ].join("\n"))
     .action((options: { kind: Kind; id: string; channel: string }) => output(async () =>
       (await apiRequest("GET", `${settingsPath(options.kind, options.id)}/provider?channel=${options.channel}`)).data));
   settings.command("set").argument("<id>", "ID returned by settings list").addOption(kindOption())
