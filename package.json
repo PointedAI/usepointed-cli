@@ -1,6 +1,6 @@
 {
   "name": "@pointed/cli",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Pointed. Software that listens. An AI moderator interviews your B2B customers by phone or on the web and turns what they say into customer intelligence. Run it from your terminal.",
   "type": "module",
   "license": "MIT",
