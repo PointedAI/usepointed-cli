@@ -25,7 +25,7 @@ program
   .description(
     "Pointed CLI for managing accounts, contacts, campaigns, survey links, and response exports from the terminal.",
   )
-  .version("0.5.1");
+  .version("0.6.0");
 
 program.addCommand(createAgentCommand());
 program.addCommand(createSetupCommand());
