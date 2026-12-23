@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Pointed CLI",
-  "description": "Collect customer evidence with Pointed: manage accounts, prepare interview links, and export responses from your terminal.",
+  "description": "Pointed. Software that listens. An AI moderator interviews your B2B customers by phone or on the web and turns what they say into customer intelligence. Run it from your terminal.",
   "colors": {
     "primary": "#2E6BA9",
     "light": "#7CB6ED",
