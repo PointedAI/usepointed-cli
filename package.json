@@ -1,10 +1,10 @@
 {
   "name": "@pointed/cli",
   "version": "0.5.1",
-  "description": "Pointed CLI for managing accounts, contacts, campaigns, survey links, and response exports from the terminal.",
+  "description": "Pointed. Software that listens. An AI moderator interviews your B2B customers by phone or on the web and turns what they say into customer intelligence. Run it from your terminal.",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://github.com/PointedAI/usepointed-cli#readme",
+  "homepage": "https://usepointed.ai",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/PointedAI/usepointed-cli.git"
@@ -33,6 +33,9 @@
   "keywords": [
     "pointed",
     "cli",
+    "ai-moderated-interviews",
+    "customer-interviews",
+    "customer-intelligence",
     "customer-stories",
     "survey",
     "story-templates"

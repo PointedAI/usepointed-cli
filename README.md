@@ -1,5 +1,7 @@
 # Pointed CLI
 
+Pointed. Software that listens. An AI moderator interviews your B2B customers by phone or on the web and turns what they say into customer intelligence.
+
 Pointed CLI manages accounts, contacts, campaigns, story templates, survey links, invite email operations, smart intake, and response exports from the terminal.
 
 ## Install
