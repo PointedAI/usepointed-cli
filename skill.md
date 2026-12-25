@@ -129,7 +129,7 @@ Recognized column names (case-insensitive, flexible matching):
 4. **Create or find a template**: Run `pointed story-templates list`, or `pointed story-templates starters` and then `pointed story-templates create --starter <id> --product "..."`.
 5. **Prepare the links**: Run `pointed story-templates enroll <templateId> --account-id <id>`. Add `--contact-ids <ids>` to pick people. Nothing is emailed.
 6. **Read the links and IDs**: Run `pointed story-templates get <templateId>`. Each entry in `contacts` has the invite ID (`_id`), the link (`surveyUrl`), the `campaignId` and `canSendNow`.
-7. **Preview invite**: Run `pointed invites email preview <inviteId>` to check the message. Do not open the customer's link: that marks it as opened and Pointed can no longer email it.
+7. **Preview invite**: Run `pointed invites email preview <inviteId>` to check the message. Do not start the interview on the customer's link: that uses it up, and Pointed then refuses to email it.
 8. **Send invites**: With the user's go-ahead, run `pointed invites email send <inviteId>` for each entry where `canSendNow` is `true`, one per command, or share the links manually.
 9. **Monitor responses**: Check the Pointed dashboard or use `pointed responses list --campaign-id <id>`.
 10. **Export data**: Run `pointed responses download --campaign-id <id> --output-dir ./export` for each account's campaign to get transcripts, media, and summaries.
@@ -167,7 +167,7 @@ The base `tts.model_id` from `settings provider` alone cannot establish tag or n
 ## Common gotchas
 
 - **Draft campaigns cannot be emailed**: `pointed campaigns create` makes a draft. `invites email send` is refused for a draft with a general error that does not name the reason. Enroll the account in a template instead, or ask the user to launch the campaign in the app.
-- **Opened links cannot be emailed**: Opening a customer's link marks it as opened, and the invitation email is then refused. Never open a customer's link to check it.
+- **Never start an interview on a customer's link**: Agreeing, answering or asking for a call there uses up the customer's interview, and the invitation email is then refused. Only opening the link is safe, but it shows as opened.
 - **CLI version mismatch**: Spreadsheet imports, account context, phone fields, and template starters require CLI 0.5.0+. Run `npm install -g @pointed/cli@latest` and verify with `pointed --version`.
 - **Forgotten API key storage**: `pointed webhooks create` and `rotate-secret` print the signing secret once. Store it immediately; it cannot be retrieved later.
 - **Dry run not creating records**: `--dry-run` on imports shows what would happen but creates nothing. Remove the flag to actually write.

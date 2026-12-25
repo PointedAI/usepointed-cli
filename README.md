@@ -152,7 +152,7 @@ pointed story-templates account <templateId> <accountId>
 pointed story-templates set-auto-include <templateId> <accountId> --enabled false
 ```
 
-Preview and send invite email. `pointed story-templates get <templateId>` lists the invite IDs as `contacts[]._id`. Do not open a customer's link to check it: once a link has been opened, Pointed can no longer email that invitation.
+Preview and send invite email. `pointed story-templates get <templateId>` lists the invite IDs as `contacts[]._id`. Do not start the interview on a customer's link: that uses it up, and Pointed then refuses to email it.
 
 ```bash
 pointed invites email preview <inviteId>

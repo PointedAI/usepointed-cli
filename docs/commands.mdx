@@ -145,7 +145,7 @@ pointed webhooks delete <endpointId>
 
 ## Invite email
 
-Get invite IDs from `pointed story-templates get <templateId>`, where each entry in `contacts` has the invite ID as `_id`. Send only when `canSendNow` is `true`. An invitation can be sent once, while its campaign is active and before anyone opens the link, so do not open a customer's link to check it.
+Get invite IDs from `pointed story-templates get <templateId>`, where each entry in `contacts` has the invite ID as `_id`. Send only when `canSendNow` is `true`. An invitation can be sent once, while its campaign is active and before the interview starts. Do not start the interview on a customer's link yourself, because that uses it up.
 
 ```bash
 pointed invites email preview <inviteId>
