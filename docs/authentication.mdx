@@ -1,6 +1,6 @@
 ---
 title: Authentication
-description: Connect an existing Pointed account with browser login, or use an existing API key for automation.
+description: Connect an existing Pointed account with browser login, or use an API key for automation.
 ---
 
 ## Browser login
@@ -39,12 +39,12 @@ The CLI stores OAuth access and refresh tokens in a private local file:
 
 ## API key
 
-Use this option only if you already have a Pointed-compatible Clerk API key authorized for your workspace. If you need one, [contact Pointed](https://usepointed.ai/contact?reason=general) to confirm availability and provisioning. The CLI has no command to issue API keys.
+Use an API key where nobody is there to sign in, such as a server, a scheduled job or CI. Create one in the Pointed app under [Settings, API keys](https://app.usepointed.ai/dashboard/api-keys). The app shows the key once, so copy it before you close the window. The CLI has no command that creates keys. [API keys](/docs/api/authentication#api-keys) explains the access you can give one. `pointed agent` does not accept an API key, because it asks a person to approve what it does.
 
 Store the key in your shell's secret management or your automation provider's secret store, then expose it as `POINTED_API_KEY`:
 
 ```bash
-export POINTED_API_KEY="<your-existing-api-key>"
+export POINTED_API_KEY="<your-api-key>"
 pointed auth whoami
 ```
 
@@ -65,7 +65,7 @@ If refresh fails, run `pointed auth login` again.
 pointed auth logout
 ```
 
-Logout removes the locally stored OAuth credentials. It does not revoke an API key or unset `POINTED_API_KEY`. Remove the variable from your environment and secret store when you stop using it; contact Pointed if you need help revoking a key.
+Logout removes the locally stored OAuth credentials. It does not revoke an API key or unset `POINTED_API_KEY`. Remove the variable from your environment and secret store when you stop using it; to stop a key from working, revoke it under [Settings, API keys](https://app.usepointed.ai/dashboard/api-keys).
 
 ## Configuration
 

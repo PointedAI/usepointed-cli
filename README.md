@@ -52,14 +52,14 @@ OAuth authorization update, run `pointed auth login` again; existing tokens do n
 gain the new permissions through refresh. Platform administrators can request
 additional consent with `pointed auth login --admin`.
 
-Complete login in a browser on the same computer; the CLI listens for a callback on `127.0.0.1:3100`. For automation, set an existing Pointed-compatible Clerk API key authorized for your workspace:
+Complete login in a browser on the same computer; the CLI listens for a callback on `127.0.0.1:3100`. For automation, create an API key in the Pointed app under [Settings, API keys](https://app.usepointed.ai/dashboard/api-keys) and set it as `POINTED_API_KEY`:
 
 ```bash
 export POINTED_API_KEY=your_api_key
 pointed auth whoami
 ```
 
-The CLI does not issue API keys. [Contact Pointed](https://usepointed.ai/contact?reason=general) to confirm provisioning if you need one. API keys take precedence over stored browser credentials; see [Authentication](https://docs.usepointed.ai/docs/authentication) for refresh, logout, and configuration details.
+The CLI has no command that creates API keys. API keys take precedence over stored browser credentials; see [Authentication](https://docs.usepointed.ai/docs/authentication) for refresh, logout, and configuration details.
 
 ## Common Commands
 

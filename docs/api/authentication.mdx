@@ -33,7 +33,23 @@ OAuth tokens expire. They suit interactive use on your own computer. For a serve
 
 ## API keys
 
-Use an API key only if you already have a Pointed-compatible API key authorized for your workspace. If you need one, [contact Pointed](https://usepointed.ai/contact?reason=general) to confirm availability and provisioning. This API has no route that creates a key.
+Create a key in the Pointed app, under **Settings > API keys**. This API has no route that creates one.
+
+1. Select **Create API key** and name the place the key will be used.
+2. Choose what it can do. A key can only read unless you choose more.
+3. Choose when it expires, or leave it to work until you revoke it.
+4. Copy the key. Pointed shows it once and does not keep a copy.
+
+| Choice in the app | Scopes on the key |
+| --- | --- |
+| Read only | `pointed:read` |
+| Read and write | `pointed:read`, `pointed:write` |
+| Include interview results | Adds `pointed:evidence` |
+| Include setup tasks (admins only) | Adds `pointed:setup` |
+
+A key's access cannot be changed later. To change it, create another key and revoke the first. Revoking a key stops it at once. One person can have up to 20 keys in a workspace, and a key stops working when its person leaves the workspace. Admins can also see and revoke the keys their teammates created.
+
+An API key cannot use the workspace agent (`pointed agent` in the CLI). The agent asks a person to approve what it does, so it needs `pointed auth login`.
 
 Keep the key in a secret store. The examples in this reference read it from the `POINTED_API_KEY` environment variable, the same variable the Pointed CLI reads. Do not put a key in source files, issues or chat messages.
 
@@ -43,7 +59,7 @@ An API key belongs either to one person in the workspace or to the workspace its
 
 | Kind | Acts as | Can do |
 | --- | --- | --- |
-| User-backed | That person, with their workspace role | Everything the person's role and the key's scopes allow |
+| User-backed. Every key created in the app is this kind. | That person, with their workspace role | Everything the person's role and the key's scopes allow |
 | Organization-backed | The workspace, with no person behind it | Read routes only |
 
 An OAuth token is always user-backed.
@@ -61,7 +77,7 @@ An organization-backed key can call the read routes for accounts, contacts, camp
 
 ## Scopes
 
-A scope is a permission carried by the credential. An OAuth token gets its scopes at sign-in. An API key gets them when it is issued.
+A scope is a permission carried by the credential. An OAuth token gets its scopes at sign-in. An API key gets them when it is created.
 
 | Scope | Allows | Needed by |
 | --- | --- | --- |
@@ -114,6 +130,8 @@ A missing scope looks like this:
   }
 }
 ```
+
+That is the text for an OAuth token. For an API key, `error` names the missing scope and says where to create a key that has it, because signing in again does not change a key.
 
 A read-only role looks like this:
 
