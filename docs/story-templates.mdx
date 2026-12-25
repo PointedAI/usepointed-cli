@@ -26,6 +26,8 @@ A starter supplies its title, goal, opening approach and default length. Options
 | `browser_video` | Join on the web after consenting to camera and audio recording. |
 | `participant_choice` | Choose phone or web. On the web, the camera starts off. |
 
+Phone interviews are in English and call US numbers only. Canadian numbers and numbers with an extension are refused. Offer `participant_choice` when some of your customers are outside the US.
+
 Existing invitations keep their saved options.
 
 Without a starter, supply a title and goal. The respondent role defaults to `Account stakeholder`, and a custom initial question is optional:
@@ -64,6 +66,8 @@ pointed story-templates enroll <templateId> \
   --account-id <accountId> \
   --contact-emails jane@acme.example,sam@acme.example
 ```
+
+Then run `pointed story-templates get <templateId>` to read each person's interview link and invite ID, and [preview and send the invitations](/docs/commands#invite-email) when you are ready.
 
 Omitting both contact selectors includes all contacts on the account. Explicitly empty selectors, including empty shell variables, are rejected. Supply either `--contact-ids` or `--contact-emails`, not both.
 

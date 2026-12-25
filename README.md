@@ -16,7 +16,7 @@ Use macOS or Linux and Node.js 20 or newer. Node.js 22 is recommended for reposi
 
 You need an existing Pointed account with workspace access. New users can [request access](https://usepointed.ai/contact?reason=general); installing the CLI does not create an account. Start with the [quickstart](https://docs.usepointed.ai/docs/quickstart) for a complete first run.
 
-**Version 0.5.0:** spreadsheet imports, account/context fields, contact phones, template shortcuts and participant recording downloads are available in the npm package. Update an older installation with `npm install -g @pointed/cli@latest`.
+**Version 0.6.0** adds webhook and workspace commands, reviewed updates to unstarted interviews, and help for the `[brisk]` voice cue. Update an older installation with `npm install -g @pointed/cli@latest`.
 
 During development from this repository:
 
@@ -52,14 +52,14 @@ OAuth authorization update, run `pointed auth login` again; existing tokens do n
 gain the new permissions through refresh. Platform administrators can request
 additional consent with `pointed auth login --admin`.
 
-Complete login in a browser on the same computer; the CLI listens for a callback on `127.0.0.1:3100`. For automation, set an existing Pointed-compatible Clerk API key authorized for your workspace:
+Complete login in a browser on the same computer; the CLI listens for a callback on `127.0.0.1:3100`. For automation, create an API key in the Pointed app under [Settings, API keys](https://app.usepointed.ai/dashboard/api-keys) and set it as `POINTED_API_KEY`:
 
 ```bash
 export POINTED_API_KEY=your_api_key
 pointed auth whoami
 ```
 
-The CLI does not issue API keys. [Contact Pointed](https://usepointed.ai/contact?reason=general) to confirm provisioning if you need one. API keys take precedence over stored browser credentials; see [Authentication](https://docs.usepointed.ai/docs/authentication) for refresh, logout, and configuration details.
+The CLI has no command that creates API keys. API keys take precedence over stored browser credentials; see [Authentication](https://docs.usepointed.ai/docs/authentication) for refresh, logout, and configuration details.
 
 ## Common Commands
 
@@ -72,18 +72,17 @@ pointed contacts list --account-id <accountId>
 pointed contacts create --account-id <accountId> --name "Jane Doe" --email jane@example.com
 pointed contacts create-batch --account-id <accountId> --input-file contacts.json
 
-pointed campaigns list --account-id <accountId>
-pointed campaigns create \
-  --account-id <accountId> \
-  --name "Renewal proof" \
-  --context "Collect customer ROI stories" \
-  --initial-question "What outcome did this work unlock?"
-pointed campaigns update <campaignId> --name "Updated title" --max-rounds 5
+pointed story-templates create --starter roi-stories --product "Your product"
+pointed story-templates enroll <templateId> --account-id <accountId>
+pointed story-templates get <templateId>
 
+pointed campaigns list --account-id <accountId>
 pointed links generate --campaign-id <campaignId>
 pointed responses list --campaign-id <campaignId>
 pointed responses download --campaign-id <campaignId> --output-dir ./pointed-export
 ```
+
+Enrolling an account in a template creates an active campaign, so Pointed can email its invitations. `pointed campaigns create` makes a draft: you can share its links yourself, but Pointed does not email them until someone launches the campaign in the app.
 
 ## Spreadsheet to interviews (0.5.0+)
 
@@ -153,7 +152,7 @@ pointed story-templates account <templateId> <accountId>
 pointed story-templates set-auto-include <templateId> <accountId> --enabled false
 ```
 
-Preview and send invite email:
+Preview and send invite email. `pointed story-templates get <templateId>` lists the invite IDs as `contacts[]._id`. Do not start the interview on a customer's link: that uses it up, and Pointed then refuses to email it.
 
 ```bash
 pointed invites email preview <inviteId>
@@ -238,7 +237,7 @@ With CLI version 0.5.0 or later, template settings files also include `interview
 
 Keep `expectedRevision` while editing. A conflict exits with status 1, prints the current revision as JSON, and leaves your file intact. Read the latest settings and reconcile your edits before another save. The CLI does not automatically retry conflicting writes. List results are paginated; continue with `--cursor` until `nextCursor` is null. `--limit` accepts 1–25.
 
-Saving requires a user-backed workspace writer with `pointed:write`. It may provision an isolated provider configuration, but does not send invitations or start calls or recordings. By default, edits apply to future interviews. In the next CLI release, `pointed interviews settings pending TEMPLATE_ID --limit 25` lists eligible unstarted interviews. Follow `nextCursor` with `--cursor` to see more. To update a selection, add `"pendingUpdates": [{"inviteId": "INVITE_ID", "expectedRevision": 2}]` to the template settings file using the exact reviewed IDs and revisions. Save with `--kind story_template`. The server skips interviews that started or changed after review. The limit is 100 selections per save.
+Saving requires a user-backed workspace writer with `pointed:write`. It may provision an isolated provider configuration, but does not send invitations or start calls or recordings. By default, edits apply to future interviews. In CLI 0.6.0 and later, `pointed interviews settings pending TEMPLATE_ID --limit 25` lists eligible unstarted interviews. Follow `nextCursor` with `--cursor` to see more. To update a selection, add `"pendingUpdates": [{"inviteId": "INVITE_ID", "expectedRevision": 2}]` to the template settings file using the exact reviewed IDs and revisions. Save with `--kind story_template`. The server skips interviews that started or changed after review. The limit is 100 selections per save.
 
 ### Founder voice settings
 
