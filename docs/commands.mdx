@@ -105,6 +105,8 @@ pointed campaigns update <campaignId> --name "Updated title" --max-rounds 5
 
 `--max-rounds` requires a positive integer for campaigns and story templates.
 
+`campaigns create` makes a draft. You can generate its links and share them yourself, but Pointed does not email a draft's invitations until someone launches it in the app. To prepare interviews that `pointed invites email send` can email, [enroll the account in a template](/docs/story-templates#enroll-an-account) instead.
+
 ## Links
 
 ```bash
@@ -142,6 +144,8 @@ pointed webhooks delete <endpointId>
 `create` and `rotate-secret` print the signing secret once, in the JSON on stdout. Store it straight away. `test --wait` sends one `webhook.test` event with sample data, waits up to `--timeout` seconds (30 by default) and exits with status 1 unless your endpoint answered `2xx`. A test event is sent once and not retried. Events that happen while an endpoint is paused are not sent when it is resumed. An endpoint saved by an AI tool is turned on by an admin in Pointed, not from the CLI.
 
 ## Invite email
+
+Get invite IDs from `pointed story-templates get <templateId>`, where each entry in `contacts` has the invite ID as `_id`. Send only when `canSendNow` is `true`. An invitation can be sent once, while its campaign is active and before anyone opens the link, so do not open a customer's link to check it.
 
 ```bash
 pointed invites email preview <inviteId>

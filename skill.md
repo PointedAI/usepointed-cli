@@ -15,7 +15,7 @@ metadata:
 
 ## Product summary
 
-Pointed AI is a B2B customer evidence platform that automates AI-powered interviews. Agents use the Pointed CLI (`@pointed/cli`) to manage customer accounts and contacts, create reusable interview templates, prepare interview links, export responses, and configure webhooks for event-driven automation. The primary API is `https://app.usepointed.ai/api/cli/v1`. Key files: `~/.pointed/config.json` (local config), `~/.pointed/credentials.json` (OAuth tokens). CLI version 0.5.0+ is required for spreadsheet imports, account context, phone fields, and template starters. See [Pointed documentation](https://docs.usepointed.ai).
+Pointed AI is a B2B customer evidence platform that automates AI-powered interviews. Agents use the Pointed CLI (`@pointed/cli`) to manage customer accounts and contacts, create reusable interview templates, prepare interview links, export responses, and configure webhooks for event-driven automation. The primary API is `https://app.usepointed.ai/api/cli/v1`. Key files: `~/.pointed/config.json` (local config), `~/.pointed/credentials.json` (OAuth tokens). CLI version 0.5.0+ is required for spreadsheet imports, account context, phone fields, and template starters. Version 0.6.0+ is required for webhooks, `--external-id` and `--reference`. See [Pointed documentation](https://docs.usepointed.ai).
 
 ## When to use
 
@@ -57,13 +57,14 @@ pointed auth logout
 | Create contact | `pointed contacts create --account-id <id> --name "Jane" --email jane@acme.com --phone "+1 415 555 0134"` |
 | Batch create contacts | `pointed contacts create-batch --account-id <id> --input-file contacts.json` |
 | List campaigns | `pointed campaigns list --account-id <id>` |
-| Create campaign | `pointed campaigns create --account-id <id> --name "Title" --context "Brief" --initial-question "Q?"` |
+| Create draft campaign (Pointed will not email it) | `pointed campaigns create --account-id <id> --name "Title" --context "Brief" --initial-question "Q?"` |
 | Generate links | `pointed links generate --campaign-id <id>` |
 | Send invite | `pointed invites email send <inviteId>` |
 | Download responses | `pointed responses download --campaign-id <id> --output-dir ./export` |
 | List templates | `pointed story-templates list` |
 | Create template | `pointed story-templates create --starter roi-stories --product "Name"` |
 | Enroll account | `pointed story-templates enroll <templateId> --account-id <id>` |
+| List links and invite IDs | `pointed story-templates get <templateId>` |
 | Import CSV | `pointed accounts import customers.csv --dry-run` |
 | Import & enroll | `pointed accounts import customers.csv --enroll <templateId>` |
 | Create webhook | `pointed webhooks create --url https://example.com/hook --events interview.completed` |
@@ -112,8 +113,8 @@ Recognized column names (case-insensitive, flexible matching):
 |--------|------------|
 | **Browser login** | Interactive CLI use, one person, same computer |
 | **API key** | Automation, CI/CD, unattended scripts, multiple environments |
-| **Story template** | Repeatable campaigns across multiple accounts; use starters for common patterns |
-| **Direct campaign** | One-off interviews for a single account |
+| **Story template** | The default, for one account or many. Pointed can email the invitations; use starters for common patterns |
+| **Direct campaign** | One-off draft for a single account whose links you share yourself |
 | **CSV import** | Structured spreadsheet with known columns |
 | **Smart intake** | Free-form text, pasted lists, or unstructured data |
 | **Webhook** | Trigger external actions (rewards, CRM updates, Slack notifications) on interview events |
@@ -124,13 +125,14 @@ Recognized column names (case-insensitive, flexible matching):
 
 1. **Authenticate**: Run `pointed auth login` and verify with `pointed auth whoami`.
 2. **Find or create account**: List with `pointed accounts list`, or create with `pointed accounts create --name "..." --domain "..."`.
-3. **Add contacts**: Create individually with `pointed contacts create` or batch with `pointed contacts create-batch --input-file contacts.json`.
-4. **Create campaign**: Run `pointed campaigns create --account-id <id> --name "..." --context "..." --initial-question "..."`.
-5. **Generate links**: Run `pointed links generate --campaign-id <id>` to prepare interview URLs.
-6. **Preview invite**: Run `pointed invites email preview <inviteId>` to check the message.
-7. **Send invites**: Run `pointed invites email send <inviteId>` when ready (or share links manually).
-8. **Monitor responses**: Check the Pointed dashboard or use `pointed responses list --campaign-id <id>`.
-9. **Export data**: Run `pointed responses download --campaign-id <id> --output-dir ./export` to get transcripts, media, and summaries.
+3. **Add contacts**: Create individually with `pointed contacts create --account-id <id> --name "..." --email ...` or batch with `pointed contacts create-batch --account-id <id> --input-file contacts.json`.
+4. **Create or find a template**: Run `pointed story-templates list`, or `pointed story-templates starters` and then `pointed story-templates create --starter <id> --product "..."`.
+5. **Prepare the links**: Run `pointed story-templates enroll <templateId> --account-id <id>`. Add `--contact-ids <ids>` to pick people. Nothing is emailed.
+6. **Read the links and IDs**: Run `pointed story-templates get <templateId>`. Each entry in `contacts` has the invite ID (`_id`), the link (`surveyUrl`), the `campaignId` and `canSendNow`.
+7. **Preview invite**: Run `pointed invites email preview <inviteId>` to check the message. Do not open the customer's link: that marks it as opened and Pointed can no longer email it.
+8. **Send invites**: With the user's go-ahead, run `pointed invites email send <inviteId>` for each entry where `canSendNow` is `true`, one per command, or share the links manually.
+9. **Monitor responses**: Check the Pointed dashboard or use `pointed responses list --campaign-id <id>`.
+10. **Export data**: Run `pointed responses download --campaign-id <id> --output-dir ./export` for each account's campaign to get transcripts, media, and summaries.
 
 ### Edit interview voice guidance
 
@@ -151,7 +153,8 @@ The base `tts.model_id` from `settings provider` alone cannot establish tag or n
 3. **Create or find template**: Use `pointed story-templates create --starter <name>` or `pointed story-templates list`.
 4. **Import and enroll**: Run `pointed accounts import customers.csv --enroll <templateId>`.
 5. **Review results**: Check `summary` for created/existing counts, `accounts[].status`, and `enrollment` results.
-6. **Send invites**: Use `pointed invites email send` or share links manually.
+6. **Read the links and IDs**: Run `pointed story-templates get <templateId>`. The import result has no links or invite IDs.
+7. **Send invites**: Run `pointed invites email send <inviteId>` for each entry where `canSendNow` is `true`, or share links manually.
 
 ### Webhook setup for event automation
 
@@ -163,6 +166,8 @@ The base `tts.model_id` from `settings provider` alone cannot establish tag or n
 
 ## Common gotchas
 
+- **Draft campaigns cannot be emailed**: `pointed campaigns create` makes a draft. `invites email send` is refused for a draft with a general error that does not name the reason. Enroll the account in a template instead, or ask the user to launch the campaign in the app.
+- **Opened links cannot be emailed**: Opening a customer's link marks it as opened, and the invitation email is then refused. Never open a customer's link to check it.
 - **CLI version mismatch**: Spreadsheet imports, account context, phone fields, and template starters require CLI 0.5.0+. Run `npm install -g @pointed/cli@latest` and verify with `pointed --version`.
 - **Forgotten API key storage**: `pointed webhooks create` and `rotate-secret` print the signing secret once. Store it immediately; it cannot be retrieved later.
 - **Dry run not creating records**: `--dry-run` on imports shows what would happen but creates nothing. Remove the flag to actually write.
@@ -184,13 +189,13 @@ Before submitting work with Pointed:
 - [ ] Authenticated with `pointed auth whoami` and confirmed the correct workspace
 - [ ] Reviewed account/contact data with `--dry-run` before writing (for imports)
 - [ ] Verified contact emails are unique on the account (no 409 duplicates)
-- [ ] Confirmed campaign has an opening question and context set
-- [ ] Generated links with `pointed links generate` and reviewed the survey URL
+- [ ] Confirmed the template's goal and participant channels
+- [ ] Confirmed `canSendNow` is `true` in `pointed story-templates get` before sending email, without opening any customer's link
 - [ ] Previewed invitation email with `pointed invites email preview` before sending
 - [ ] For webhooks: stored the signing secret, tested with `--wait`, and verified signature verification code
 - [ ] For exports: confirmed response status is `completed` before downloading
 - [ ] Checked exit status and JSON output for batch operations (status 1 may include partial success)
-- [ ] Verified CLI version is 0.5.0+ if using imports, context, phone fields, or template starters
+- [ ] Verified CLI version is 0.5.0+ if using imports, context, phone fields, or template starters, and 0.6.0+ if using webhooks
 
 ## Resources
 

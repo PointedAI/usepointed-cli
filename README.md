@@ -72,18 +72,17 @@ pointed contacts list --account-id <accountId>
 pointed contacts create --account-id <accountId> --name "Jane Doe" --email jane@example.com
 pointed contacts create-batch --account-id <accountId> --input-file contacts.json
 
-pointed campaigns list --account-id <accountId>
-pointed campaigns create \
-  --account-id <accountId> \
-  --name "Renewal proof" \
-  --context "Collect customer ROI stories" \
-  --initial-question "What outcome did this work unlock?"
-pointed campaigns update <campaignId> --name "Updated title" --max-rounds 5
+pointed story-templates create --starter roi-stories --product "Your product"
+pointed story-templates enroll <templateId> --account-id <accountId>
+pointed story-templates get <templateId>
 
+pointed campaigns list --account-id <accountId>
 pointed links generate --campaign-id <campaignId>
 pointed responses list --campaign-id <campaignId>
 pointed responses download --campaign-id <campaignId> --output-dir ./pointed-export
 ```
+
+Enrolling an account in a template creates an active campaign, so Pointed can email its invitations. `pointed campaigns create` makes a draft: you can share its links yourself, but Pointed does not email them until someone launches the campaign in the app.
 
 ## Spreadsheet to interviews (0.5.0+)
 
@@ -153,7 +152,7 @@ pointed story-templates account <templateId> <accountId>
 pointed story-templates set-auto-include <templateId> <accountId> --enabled false
 ```
 
-Preview and send invite email:
+Preview and send invite email. `pointed story-templates get <templateId>` lists the invite IDs as `contacts[]._id`. Do not open a customer's link to check it: once a link has been opened, Pointed can no longer email that invitation.
 
 ```bash
 pointed invites email preview <inviteId>

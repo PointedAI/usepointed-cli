@@ -44,7 +44,7 @@ Replace `<templateId>` with the returned ID. Omit `--enroll` to import accounts 
 
 Creating contacts can also trigger auto-add on other templates where that account is already enrolled with auto-add enabled, even when this import omits `--enroll`. Those interviews remain unsent.
 
-Enrollment prepares interview links. It does not send invitation email or start interviews. Review the results, then use [invitation preview and send](/docs/commands#invite-email) when ready.
+Enrollment prepares interview links. It does not send invitation email or start interviews. The import result has no links or invite IDs. Read them with `pointed story-templates get <templateId>`, then use [invitation preview and send](/docs/commands#invite-email) when ready.
 
 ## Read partial results
 

@@ -51,29 +51,68 @@ pointed contacts create \
   --title "VP Product"
 ```
 
-## Create a campaign
+## Create an interview template
+
+A template holds the goal and settings of the interview, and you can reuse it for many accounts. List the ready-made starters, then create a template from one:
 
 ```bash
-pointed campaigns create \
-  --account-id <accountId> \
-  --name "Renewal proof" \
-  --context "Customer story collection for renewal" \
-  --initial-question "What outcome did this work unlock?"
+pointed story-templates starters
+pointed story-templates create --starter roi-stories --product "Your product"
 ```
 
-## Generate links
+The result includes the template ID as `_id`. Starters need CLI version 0.5.0 or later. To write your own goal instead, see [Interview templates](/docs/story-templates#create-from-a-use-case).
+
+## Prepare the interview link
+
+Enroll the contact in the template, then read the template to get the link:
 
 ```bash
-pointed links generate --campaign-id <campaignId> --contact-ids <contactId>
+pointed story-templates enroll <templateId> --account-id <accountId> --contact-ids <contactId>
+pointed story-templates get <templateId>
 ```
 
-This prepares a link for the selected contact. Omitting both contact selectors includes every contact on the campaign account. Preparing links does not send invitation email.
+Enrolling prepares a personal link for each selected contact. It does not send email. Leaving out both contact selectors includes every contact on the account.
 
-## Review and share
+In the result of `get`, `contacts` has one entry for each interview:
 
-Review the generated link before sharing it. To use Pointed invitation email, first [preview the invitation](/docs/commands#invite-email), then send it when you are ready. Sending and reminding are separate commands that contact the customer.
+| Field | What it is |
+| --- | --- |
+| `surveyUrl` | The interview link. Present only while the link can be shared. |
+| `_id` | The invite ID, which the email commands use. |
+| `campaignId` | The ID that the response commands use. |
+| `canSendNow` | Whether Pointed can email the invitation now. |
 
-After a customer responds, [list and export responses](/docs/response-exports). For repeatable collection across accounts, use [story templates](/docs/story-templates).
+If an entry has no `surveyUrl`, check the template's participant channels in Pointed.
+
+## Share or send the invitation
+
+Share the link yourself, or have Pointed email it:
+
+```bash
+pointed invites email preview <inviteId>
+pointed invites email send <inviteId>
+```
+
+`preview` sends nothing. `send` emails the customer, one invitation per command.
+
+<Warning>
+  Do not open the customer's link to check it. Opening it marks the invitation as opened, and Pointed can then no longer email it. To hear the interview yourself, open the template in Pointed and choose **Interview settings → Test**.
+</Warning>
+
+<Note>
+  Use a template when you want Pointed to send the email. A campaign made with `pointed campaigns create` is a draft, and Pointed does not email a draft's invitations until someone launches it in the app.
+</Note>
+
+## Collect the answers
+
+After the customer responds:
+
+```bash
+pointed responses list --campaign-id <campaignId>
+pointed responses download --campaign-id <campaignId> --output-dir ./pointed-export
+```
+
+See [Response exports](/docs/response-exports) for what each file contains.
 
 ## Import a spreadsheet
 
