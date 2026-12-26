@@ -23,6 +23,7 @@ export function selectResponseMediaDownloads(
     segments?: CliSegmentVideoDownload[];
     participantVideo?: CliMediaDownload;
     audio?: CliMediaDownload;
+    additionalParticipantVideos?: CliMediaDownload[];
   },
 ): SelectedDownload[] {
   const continuous = mediaVersion === "continuous_v2" || mediaVersion === "live_s2s_v1";
@@ -31,6 +32,9 @@ export function selectResponseMediaDownloads(
     : downloads.videos.map(video => ({ ...video, label: `Round ${video.roundNumber}` }));
   if (downloads.participantVideo) {
     media.push({ ...downloads.participantVideo, kind: "participant_video", label: "Participant video" });
+  }
+  for (const [index, part] of (downloads.additionalParticipantVideos ?? []).entries()) {
+    media.push({ ...part, kind: "participant_video", label: `Participant video part ${index + 2}` });
   }
   if (downloads.audio) {
     media.push({ ...downloads.audio, kind: "interview_audio", label: "Interview audio" });

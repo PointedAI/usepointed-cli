@@ -21,17 +21,20 @@ function bundle(id) {
   };
 }
 
-async function fixture(t, { ids = ['response-1'], failures = {}, videos = [], participantVideo, audio, videoFailure } = {}) {
+async function fixture(t, { ids = ['response-1'], failures = {}, videos = [], participantVideo, additionalParticipantVideos, audio, videoFailure, onExport } = {}) {
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pointed-response-test-')));
   fs.chmodSync(home, 0o700);
   const output = path.join(home, 'exports');
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const bundles = ids.map(bundle), requests = [];
-  let base;
+  const media = 'https://media.example.test/video';
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://localhost');
     requests.push(url.pathname);
     if (url.pathname === '/video') {
+      assert.equal(req.headers.authorization, undefined);
+      if (videoFailure === 'oversized') { res.writeHead(200, { 'Content-Length': 2 ** 31 + 1 }); res.flushHeaders(); return; }
+      if (videoFailure === 'redirect') { res.writeHead(302, { Location: 'http://127.0.0.1/hidden?token=private' }); res.end(); return; }
       if (videoFailure === 'network') { res.destroy(); return; }
       res.writeHead(videoFailure === 'http' ? 503 : 200, { 'content-type': 'video/mp4' });
       if (videoFailure === 'interrupted') {
@@ -43,25 +46,30 @@ async function fixture(t, { ids = ['response-1'], failures = {}, videos = [], pa
       return;
     }
     const id = url.pathname.match(/\/responses\/([^/]+)\/export$/)?.[1];
-    const failure = failures[id];
-    res.writeHead(failure === 'http' ? 503 : 200, { 'content-type': 'application/json' });
-    if (failure === 'http') res.end(JSON.stringify({ error: `Unavailable ${id}` }));
+    const attempt = requests.filter(path => path === url.pathname).length;
+    const overrides = id ? onExport?.(attempt) : undefined;
+    const failure = overrides?.failure ?? failures[id];
+    res.writeHead(failure === 'http' ? 503 : failure === 'denied' ? 403 : 200, { 'content-type': 'application/json' });
+    if (failure === 'http' || failure === 'denied') res.end(JSON.stringify({ error: `Unavailable ${id}` }));
     else if (failure === 'missing') res.end(JSON.stringify({ data: null }));
     else if (id) res.end(JSON.stringify({ data: {
       bundle: bundles.find(entry => entry.response._id === id),
-      downloads: { videos: videos.map(video => ({ url: `${base}/video`, reason: null, ...video })),
-        ...(audio ? { audio: { url: `${base}/video?token=audio-secret`, reason: null, ...audio } } : {}),
-        ...(participantVideo ? { participantVideo: { url: `${base}/video?token=private`, reason: null, ...participantVideo } } : {}) },
+      downloads: { videos: videos.map(video => ({ url: media, reason: null, ...video })),
+        ...(audio ? { audio: { url: media + '?token=audio-secret', reason: null, ...audio } } : {}),
+        ...(participantVideo ? { participantVideo: { url: media + '?token=private', reason: null, ...participantVideo } } : {}),
+        additionalParticipantVideos: (overrides?.parts ?? additionalParticipantVideos)?.map(part => ({
+          url: media + '?token=private', reason: null, ...part,
+        })) },
     } }));
     else res.end(JSON.stringify({ data: { campaign: bundles[0].campaign, totalResponses: bundles.length, responses: bundles } }));
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  base = `http://127.0.0.1:${server.address().port}`;
+  const base = `http://127.0.0.1:${server.address().port}`;
   t.after(() => { server.closeAllConnections(); server.close(); });
   return {
     output, requests,
     run: (singleId) => new Promise((resolve, reject) => {
-      const child = spawn(process.execPath, [cli, 'responses', 'download', '--campaign-id', 'campaign-1',
+      const child = spawn(process.execPath, ['--import', new URL('./media-fixture.mjs', import.meta.url).href, cli, 'responses', 'download', '--campaign-id', 'campaign-1',
         ...(singleId !== undefined ? ['--response-id', singleId] : []), '--output-dir', output], {
         env: { ...process.env, HOME: home, POINTED_API_URL: base, POINTED_API_KEY: 'fixture-key', POINTED_OUTPUT_FORMAT: 'json' },
       });
@@ -138,7 +146,7 @@ test('ready video HTTP and network failures are saved in the final manifest and 
     assert.match(result.stderr, /Response export is incomplete/);
     const directory = onlyDirectory(f.output), saved = manifest(directory);
     assert.equal(saved.videoDownloads[0].status, 'failed');
-    assert.match(saved.videoDownloads[0].reason, videoFailure === 'http' ? /status 503/ : /fetch failed/);
+    assert.match(saved.videoDownloads[0].reason, videoFailure === 'http' ? /status 503/ : /socket hang up|ECONNRESET|connection reset/i);
     assert.match(saved.processingWarnings[0], /Round 1:/);
     assert.ok(fs.existsSync(path.join(directory, 'response.json')));
     assert.ok(fs.existsSync(path.join(directory, 'round-1-transcript.txt')));
@@ -215,7 +223,8 @@ test('participant recordings are private whole-interview files with independent,
       participantVideo: { fileName, status, reason },
     });
     const result = await f.run('response-1');
-    assert.equal(result.code, 0, result.stderr);
+    assert.equal(result.code, status === 'preparing' ? 1 : 0, result.stderr);
+    if (status === 'preparing') assert.match(result.stderr, /still preparing/);
     const directory = onlyDirectory(f.output);
     const saved = manifest(directory);
     assert.equal(saved.videoDownloads[0].roundNumber, 1);
@@ -270,4 +279,66 @@ test('downloads a private interview audio file without saving its access URL', a
   assert.equal(fs.statSync(path.join(dir, 'interview.mp3')).mode & 0o777, 0o600);
   assert.deepEqual(manifest(dir).audioDownloads, [{ kind: 'interview_audio', fileName: 'interview.mp3', status: 'downloaded', reason: null }]);
   for (const name of ['response.json', 'manifest.json']) assert.doesNotMatch(fs.readFileSync(path.join(dir, name), 'utf8'), /audio-secret/);
+});
+
+const camera = { fileName: 'camera-1.mp4', status: 'ready' };
+const part = { fileName: 'camera-2.mp4', status: 'preparing' };
+
+test('polls a later participant video part through a transient error and saves both parts', async t => {
+  for (const single of [true, false]) {
+    const f = await fixture(t, {
+      participantVideo: camera,
+      onExport: attempt => attempt === 2 ? { failure: 'http' }
+        : { parts: [{ ...part, status: attempt >= 3 ? 'ready' : 'preparing' }] },
+    });
+    const result = await f.run(single ? 'response-1' : undefined);
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal(f.requests.filter(p => p.endsWith('/response-1/export')).length, 3);
+    assert.equal(f.requests.filter(p => p === '/video').length, 2);
+    const root = onlyDirectory(f.output), dir = single ? root : onlyDirectory(root);
+    assert.deepEqual(manifest(dir).videoDownloads.map(item => item.status), ['downloaded', 'downloaded']);
+    for (const name of [camera.fileName, part.fileName]) {
+      assert.equal(fs.readFileSync(path.join(dir, name), 'utf8'), 'video bytes');
+      assert.equal(fs.statSync(path.join(dir, name)).mode & 0o777, 0o600);
+    }
+    assert.doesNotMatch(result.stderr + JSON.stringify(manifest(dir)), /token=private/);
+  }
+});
+
+test('participant preparation times out with a partial campaign, leaving completed files intact', async t => {
+  const f = await fixture(t, { participantVideo: camera, additionalParticipantVideos: [part] });
+  const result = await f.run();
+  assert.equal(result.code, 1, result.stderr);
+  assert.match(result.stderr, /still preparing/);
+  assert.equal(f.requests.filter(p => p.endsWith('/response-1/export')).length, 13);
+  const root = onlyDirectory(f.output), dir = onlyDirectory(root);
+  assert.equal(manifest(root).responses[0].status, 'partial');
+  assert.equal(manifest(root).exportedResponses, 0);
+  assert.deepEqual(manifest(dir).videoDownloads.map(item => item.status), ['downloaded', 'preparing']);
+  assert.equal(fs.existsSync(path.join(dir, camera.fileName)), true);
+  assert.equal(fs.existsSync(path.join(dir, part.fileName)), false);
+});
+
+test('a failed permission recheck stops the export before downloading an older camera URL', async t => {
+  const f = await fixture(t, { participantVideo: camera, additionalParticipantVideos: [part],
+    onExport: attempt => attempt === 2 ? { failure: 'denied' } : undefined });
+  const result = await f.run('response-1');
+  assert.equal(result.code, 1);
+  assert.equal(f.requests.length, 2);
+  assert.ok(!f.requests.includes('/video'));
+  assert.ok(!fs.existsSync(f.output));
+});
+
+test('oversized and redirected media leave no file or signed URL in the manifest', async t => {
+  for (const videoFailure of ['oversized', 'redirect']) {
+    const f = await fixture(t, { participantVideo: camera, videoFailure });
+    const result = await f.run('response-1');
+    assert.equal(result.code, 1);
+    const dir = onlyDirectory(f.output), saved = manifest(dir);
+    assert.equal(saved.videoDownloads[0].status, 'failed');
+    assert.match(saved.videoDownloads[0].reason, videoFailure === 'oversized' ? /size limit/ : /Untrusted/);
+    assert.doesNotMatch(result.stderr + JSON.stringify(saved), /token=|127\.0\.0\.1/);
+    assert.ok(!fs.existsSync(path.join(dir, camera.fileName)));
+    assert.equal(f.requests.length, 2);
+  }
 });

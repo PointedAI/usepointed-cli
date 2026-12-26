@@ -22,15 +22,16 @@ export async function apiRequest<T>(
   path: string,
   body?: unknown,
   queryParams?: Record<string, string>,
+  options?: { signal?: AbortSignal },
 ): Promise<ApiResponse<T>> {
-  const token = getAuthToken();
+  const baseUrl = getApiBaseUrl();
+  const token = getAuthToken(baseUrl);
   if (!token) {
     throw new Error(
       "Not authenticated. Run `pointed auth login` or set POINTED_API_KEY.",
     );
   }
 
-  const baseUrl = getApiBaseUrl();
   const url = new URL(`${baseUrl}/api/cli/v1${path}`);
   if (queryParams) {
     for (const [key, value] of Object.entries(queryParams)) {
@@ -51,6 +52,8 @@ export async function apiRequest<T>(
     method,
     headers,
     body: requestBody,
+    redirect: "error",
+    signal: options?.signal,
   });
 
   const json = await parseApiResponse<T>(response);

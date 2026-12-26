@@ -168,7 +168,7 @@ The CLI stores local configuration in `~/.pointed/config.json` and OAuth credent
 
 Useful environment overrides:
 
-- `POINTED_API_URL`: override the hosted API base URL
+- `POINTED_API_URL` selects the API origin. Use HTTPS with no path, credentials, or query. Loopback HTTP also works for local development. When using `POINTED_API_KEY` with a custom origin, explicitly set both variables for that command. A saved custom URL alone cannot select the destination for an environment key.
 - `POINTED_OUTPUT_FORMAT`: set `json` or `table`
 - `POINTED_API_KEY`: authenticate without stored OAuth credentials
 - `POINTED_OAUTH_ISSUER` and `POINTED_CLI_OAUTH_CLIENT_ID`: explicitly select an OAuth issuer and its public client for development
@@ -187,7 +187,9 @@ Response downloads create a fresh private directory for each export, with owner-
 
 Account imports print complete results and exit with status 1 for failed account/contact writes or enrollment. Account create/update also exits with status 1 when the separate context write fails, retaining the saved account and `contextError` in JSON.
 
-Contact batches and link generation print their complete results and exit with status 1 if any item fails. Response downloads also exit with status 1 when a response or ready recording cannot be exported, while preserving completed files. Export manifests record the final download outcomes; media still preparing or unavailable remains a warning.
+Contact batches and link generation print their complete results and exit with status 1 if any item fails. Response downloads also exit with status 1 when a response or ready recording cannot be exported, while preserving completed files. Export manifests record the outcome for each file. The CLI waits up to one minute per response for participant camera recordings and downloads every part. If a part is still preparing, the command exits with status 1 and keeps the other files. Retry that response with `--response-id` when it is ready. Preparing round videos and absent optional recordings remain warnings.
+
+Recording downloads require public HTTPS destinations. Each file is limited to 2 GiB, five redirects, and 30 minutes. One command can transfer up to 16 GiB including partial files. For larger exports, download individual responses separately.
 
 Explicitly empty contact selectors are rejected. Omit both selectors only when you intend to include all account contacts. Contract values accept finite nonnegative numbers without thousands separators; maximum rounds must be a positive integer.
 

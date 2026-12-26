@@ -87,7 +87,7 @@ The default API is `https://app.usepointed.ai`. Change the API or OAuth settings
 
 Useful environment overrides:
 
-- `POINTED_API_URL`: override the API base URL
+- `POINTED_API_URL` overrides the API origin. To use an environment API key with a custom origin, set this alongside `POINTED_API_KEY`. The saved `apiBaseUrl` cannot select a custom destination for an environment key. Use an HTTPS origin without a path, query, or user credentials. HTTP works only for loopback development.
 - `POINTED_OUTPUT_FORMAT`: set `json` or `table`
 - `POINTED_OAUTH_ISSUER` (or `--issuer`) and `POINTED_CLI_OAUTH_CLIENT_ID`: explicitly select an issuer and its public client for development
 - `CLERK_FRONTEND_API_URL` (or `--clerk-domain`): explicitly select a legacy Clerk issuer
