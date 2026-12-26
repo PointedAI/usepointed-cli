@@ -1,12 +1,14 @@
 import { Command } from "commander";
+import { setTimeout as delay } from "node:timers/promises";
 import { basename } from "node:path";
-import { createPrivateExportDirectory, exportFilePath, writePrivateMedia, writePrivateExport as writeFile } from "../lib/private-files.js";
+import { createPrivateExportDirectory, exportFilePath, writePrivateExport as writeFile } from "../lib/private-files.js";
 import {
   selectResponseMediaDownloads,
   type CliRoundVideoDownload,
   type CliSegmentVideoDownload as ResponseSegmentDownload,
 } from "../lib/response-downloads.js";
-import { apiRequest } from "../lib/api-client.js";
+import { downloadMediaFile, mediaBudget } from "../lib/media-download.js";
+import { ApiError, apiRequest } from "../lib/api-client.js";
 import { printJson, printError, printSuccess, printWarning } from "../lib/output.js";
 import { encodeId } from "../lib/validation.js";
 
@@ -49,6 +51,7 @@ interface ExportResponseBundle {
   };
   rounds: ExportRound[];
   media?: { version: string };
+  participantVideo?: { status: string };
   insights: {
     available: boolean;
     executiveSummary: string | null;
@@ -77,6 +80,7 @@ interface ResponseExportDownloadPayload {
     segments?: ResponseSegmentDownload[];
     participantVideo?: Omit<CliRoundVideoDownload, "roundNumber">;
     audio?: Omit<CliRoundVideoDownload, "roundNumber">;
+    additionalParticipantVideos?: Omit<CliRoundVideoDownload, "roundNumber">[];
   };
 }
 
@@ -138,20 +142,40 @@ function slugify(text: string): string {
     .replace(/^-|-$/g, "");
 }
 
-async function downloadMediaFile(outputPath: string, url: string): Promise<void> {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Media download failed with status ${response.status}`);
-  }
+const CAMERA_POLL_INTERVAL_MS = 5_000;
+const CAMERA_WAIT_LIMIT_MS = 60_000;
 
-  if (!response.body) throw new Error("Media download has no body");
-  await writePrivateMedia(outputPath, response.body);
+async function responseExport(campaignId: string, responseId: string) {
+  const path = `/campaigns/${encodeId(campaignId)}/responses/${encodeId(responseId)}/export`;
+  const load = async (signal?: AbortSignal) => {
+    const result = await apiRequest<ResponseExportDownloadPayload>("GET", path, undefined, undefined, { signal });
+    if (!result.data) throw new Error("Failed to load downloadable assets");
+    return result.data;
+  };
+  let payload = await load();
+  const cameraPreparing = () => payload.downloads.participantVideo?.status === "preparing" ||
+    payload.downloads.additionalParticipantVideos?.some(part => part.status === "preparing");
+  if (!cameraPreparing()) return payload;
+  printWarning(`Waiting up to one minute for the participant video MP4 for response ${responseId}.`);
+  const deadline = AbortSignal.timeout(CAMERA_WAIT_LIMIT_MS);
+  for (let waited = 0; waited < CAMERA_WAIT_LIMIT_MS && cameraPreparing(); waited += CAMERA_POLL_INTERVAL_MS) {
+    try {
+      await delay(CAMERA_POLL_INTERVAL_MS, undefined, { signal: deadline });
+      payload = await load(deadline);
+    } catch (error) {
+      if (deadline.aborted) break;
+      // Keep the last successful export through a transient read failure. Losing access ends the operation.
+      if (!(error instanceof TypeError || error instanceof ApiError && (error.status === 429 || error.status >= 500))) throw error;
+    }
+  }
+  return payload;
 }
 
 async function writeResponseBundle(
   outputDir: string,
   payload: ResponseExportDownloadPayload,
-): Promise<{ dir: string; warnings: string[]; failedDownloads: number }> {
+  budget: ReturnType<typeof mediaBudget>,
+): Promise<{ dir: string; warnings: string[]; failedDownloads: number; pendingCameraDownloads: number }> {
   const { bundle, downloads } = payload;
   const contactSlug = slugify(bundle.contact.name || "unknown");
   const dateSlug = new Date(bundle.response.createdAt)
@@ -197,18 +221,23 @@ async function writeResponseBundle(
   const videoDownloads: MediaExportOutcome[] = [];
   const audioDownloads: MediaExportOutcome[] = [];
   let failedDownloads = 0;
+  let pendingCameraDownloads = 0;
   for (const media of selectResponseMediaDownloads(bundle.media?.version, downloads)) {
     let outcome: MediaExportOutcome["status"];
     let reason: string | null = null;
     if (media.status !== "ready" || !media.url) {
       outcome = media.status === "ready" ? "failed" : media.status;
       reason = media.reason ?? (media.status === "ready" ? "Ready media has no download URL" : "Media download unavailable");
+      if ("kind" in media && media.kind === "participant_video") {
+        if (outcome === "preparing") pendingCameraDownloads++;
+        else if (outcome === "unavailable" && bundle.participantVideo?.status === "ready") failedDownloads++;
+      }
     } else {
       try {
         if (media.fileName.toLowerCase() === "manifest.json") {
           throw new Error("Media file name conflicts with manifest.json");
         }
-        await downloadMediaFile(exportFilePath(responseDir, media.fileName), media.url);
+        await downloadMediaFile(exportFilePath(responseDir, media.fileName), media.url, budget);
         outcome = "downloaded";
       } catch (error) {
         outcome = "failed";
@@ -230,7 +259,7 @@ async function writeResponseBundle(
     JSON.stringify({ ...bundle.manifest, processingWarnings: finalWarnings, videoDownloads, audioDownloads }, null, 2),
   );
 
-  return { dir: responseDir, warnings: finalWarnings, failedDownloads };
+  return { dir: responseDir, warnings: finalWarnings, failedDownloads, pendingCameraDownloads };
 }
 
 export function createResponsesCommand(): Command {
@@ -261,21 +290,14 @@ export function createResponsesCommand(): Command {
         includeTest: boolean;
       }) => {
         try {
+          const budget = mediaBudget();
           if (options.responseId !== undefined) {
-            // Single response export
-            const res = await apiRequest<ResponseExportDownloadPayload>(
-              "GET",
-              `/campaigns/${encodeId(options.campaignId)}/responses/${encodeId(options.responseId)}/export`,
-            );
-            if (!res.data) {
-              printError("Response or campaign not found");
-              process.exit(1);
-            }
-            const { dir, warnings, failedDownloads } = await writeResponseBundle(
-              options.outputDir,
-              res.data,
-            );
-            if (failedDownloads > 0) {
+            const payload = await responseExport(options.campaignId, options.responseId);
+            const { dir, warnings, failedDownloads, pendingCameraDownloads } = await writeResponseBundle(options.outputDir, payload, budget);
+            if (pendingCameraDownloads) {
+              printError(`Response export is incomplete. The participant video MP4 is still preparing. Run the same download command again. Saved files to ${dir}`);
+              process.exitCode = 1;
+            } else if (failedDownloads > 0) {
               printError(`Response export is incomplete: ${failedDownloads} media download(s) failed. Saved files to ${dir}`);
               process.exitCode = 1;
             } else {
@@ -310,22 +332,19 @@ export function createResponsesCommand(): Command {
             const outcomes: ResponseExportOutcome[] = [];
             for (const bundle of res.data.responses) {
               try {
-                const responseExport = await apiRequest<ResponseExportDownloadPayload>(
-                  "GET",
-                  `/campaigns/${encodeId(options.campaignId)}/responses/${encodeId(bundle.response._id)}/export`,
-                );
-                if (!responseExport.data) {
-                  throw new Error("Failed to load downloadable assets");
+                const payload = await responseExport(options.campaignId, bundle.response._id);
+                const { dir, warnings, failedDownloads, pendingCameraDownloads } = await writeResponseBundle(campaignDir, payload, budget);
+                if (pendingCameraDownloads) {
+                  const message = `Participant video MP4 still preparing. Retry with pointed responses download --campaign-id ${options.campaignId} --response-id ${bundle.response._id}.`;
+                  warnings.push(message);
+                  printWarning(message);
                 }
-                const { dir, warnings, failedDownloads } = await writeResponseBundle(
-                  campaignDir,
-                  responseExport.data,
-                );
                 totalWarnings += warnings.length;
-                if (failedDownloads === 0) exportedResponses += 1;
+                const complete = failedDownloads + pendingCameraDownloads === 0;
+                if (complete) exportedResponses += 1;
                 outcomes.push({
                   responseId: bundle.response._id,
-                  status: failedDownloads > 0 ? "partial" : "exported",
+                  status: complete ? "exported" : "partial",
                   directory: basename(dir),
                   warnings,
                 });
@@ -387,6 +406,7 @@ export function createResponsesCommand(): Command {
           contact: bundle.contact.name,
           status: bundle.response.status,
           rounds: bundle.manifest.totalRounds,
+          ...(bundle.participantVideo ? { participantVideo: bundle.participantVideo.status } : {}),
           hasAiSummary: bundle.manifest.hasAiSummary,
           hasSentiment: bundle.manifest.hasSentiment,
           warnings: bundle.manifest.processingWarnings.length,

@@ -11,8 +11,23 @@ export interface PointedConfig {
 const CONFIG_DIR = path.join(os.homedir(), ".pointed");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
 
+export const DEFAULT_API_ORIGIN = "https://app.usepointed.ai";
+
+function apiOrigin(value: string): string {
+  if (typeof value !== "string") throw new Error("Invalid Pointed API origin.");
+  const raw = value.trim().replace(/\/$/, "");
+  let url: URL;
+  try { url = new URL(raw); }
+  catch { throw new Error("Invalid Pointed API origin."); }
+  const dev = url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if ((!dev && url.protocol !== "https:") || raw !== url.origin) {
+    throw new Error("Use an HTTPS API origin without a path or credentials. HTTP is only allowed for loopback development.");
+  }
+  return url.origin;
+}
+
 const DEFAULT_CONFIG: PointedConfig = {
-  apiBaseUrl: "https://app.usepointed.ai",
+  apiBaseUrl: DEFAULT_API_ORIGIN,
   defaultFormat: "json",
 };
 
@@ -22,8 +37,11 @@ const CONFIG_KEYS: ConfigKey[] = ["apiBaseUrl", "defaultFormat", "defaultOrg"];
 export function loadConfig(): PointedConfig {
   const raw = readPrivateState(CONFIG_FILE);
   if (raw === null) return { ...DEFAULT_CONFIG };
-  try { return { ...DEFAULT_CONFIG, ...JSON.parse(raw) as Partial<PointedConfig> }; }
-  catch { return { ...DEFAULT_CONFIG }; }
+  let parsed: Partial<PointedConfig>;
+  try { parsed = JSON.parse(raw); }
+  catch { throw new Error("Invalid Pointed config.json. Check the file before trying again."); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid Pointed config.json.");
+  return { ...DEFAULT_CONFIG, ...parsed };
 }
 
 export function saveConfig(config: PointedConfig): void {
@@ -49,11 +67,7 @@ export function setConfigValue(key: ConfigKey, rawValue: string): PointedConfig 
 
   switch (key) {
     case "apiBaseUrl": {
-      const value = rawValue.trim().replace(/\/$/, "");
-      if (!value) {
-        throw new Error("apiBaseUrl cannot be empty");
-      }
-      config.apiBaseUrl = value;
+      config.apiBaseUrl = apiOrigin(rawValue);
       break;
     }
     case "defaultFormat": {
@@ -95,8 +109,7 @@ export function unsetConfigValue(key: ConfigKey): PointedConfig {
 
 export function getApiBaseUrl(): string {
   const envUrl = process.env["POINTED_API_URL"];
-  if (envUrl) return envUrl.replace(/\/$/, "");
-  return loadConfig().apiBaseUrl.replace(/\/$/, "");
+  return apiOrigin(envUrl || loadConfig().apiBaseUrl);
 }
 
 export function getOutputFormat(): PointedConfig["defaultFormat"] {

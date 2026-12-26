@@ -1,3 +1,4 @@
+import { Transform, type Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -157,13 +158,20 @@ export function writePrivateExport(file: string, value: string | Uint8Array): vo
 }
 
 /** Stream large recordings to a new private file and remove incomplete downloads. */
-export async function writePrivateMedia(file: string, body: NonNullable<Response["body"]>): Promise<void> {
+export async function writePrivateMedia(file: string, body: Readable, signal: AbortSignal, checkChunk: (size: number) => void): Promise<void> {
   const directory = verifiedDirectory(path.dirname(file), false, true);
   if (!directory) throw new Error("Export directory no longer exists.");
   file = path.join(directory, path.basename(file));
   const fd = await fs.promises.open(file, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW, 0o600);
   try {
-    await pipeline(body, fd.createWriteStream());
+    const guard = new Transform({
+      transform(chunk, _encoding, done) {
+        try { checkChunk(chunk.length); }
+        catch (error) { return done(error as Error); }
+        done(null, chunk);
+      },
+    });
+    await pipeline(body, guard, fd.createWriteStream(), { signal });
   } catch (error) {
     await fs.promises.unlink(file);
     throw error;

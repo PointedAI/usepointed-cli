@@ -68,9 +68,9 @@ async function exportFixture(t, mutate = () => {}) {
   const server = await api(t, req => req.url.endsWith('/responses/response-1/export')
     ? { body: { data } }
     : { body: { data: { campaign: data.bundle.campaign, totalResponses: 1, responses: [data.bundle] } } });
-  data.downloads.videos = [{ roundNumber: 1, fileName: 'round-1.mp4', status: 'ready', url: `${server.url}/video`, reason: null }];
+  data.downloads.videos = [{ roundNumber: 1, fileName: 'round-1.mp4', status: 'ready', url: 'https://media.example.test/video', reason: null }];
   mutate(data);
-  return { home, output, data, run: (single = true) => child([cli, 'responses', 'download', '--campaign-id', 'campaign-1', ...(single ? ['--response-id', 'response-1'] : []), '--output-dir', output], home,
+  return { home, output, data, run: (single = true) => child(['--import', new URL('./media-fixture.mjs', import.meta.url).href, cli, 'responses', 'download', '--campaign-id', 'campaign-1', ...(single ? ['--response-id', 'response-1'] : []), '--output-dir', output], home,
     { POINTED_API_URL: server.url, POINTED_API_KEY: 'fixture-key' }) };
 }
 
@@ -339,4 +339,69 @@ test('campaign pagination fails without partial exports on invalid continuations
       assert.equal(fs.existsSync(output), false);
     }
   }
+});
+
+test('environment keys require an explicit custom origin for both whoami and API requests', async t => {
+  const home = temporary(t), state = path.join(home, '.pointed');
+  fs.mkdirSync(state, { mode: 0o700 });
+  const server = await api(t, req => {
+    assert.equal(req.headers.authorization, 'Bearer fixture-key');
+    return { body: { data: [] } };
+  });
+  fs.writeFileSync(path.join(state, 'config.json'), JSON.stringify({ apiBaseUrl: server.url }), { mode: 0o600 });
+  for (const args of [['auth', 'whoami'], ['accounts', 'list']]) {
+    const before = server.count();
+    const blocked = await child([cli, ...args], home, { POINTED_API_KEY: 'fixture-key' });
+    assert.equal(blocked.code, 1);
+    assert.match(blocked.stderr, /POINTED_API_URL explicitly/);
+    assert.equal(server.count(), before);
+    const allowed = await child([cli, ...args], home, { POINTED_API_KEY: 'fixture-key', POINTED_API_URL: server.url + '/' });
+    assert.equal(allowed.code, 0, allowed.stderr);
+    assert.equal(server.count(), before + 1);
+  }
+});
+
+test('custom origins fail closed with invalid settings and legacy or mismatched OAuth credentials', async t => {
+  const home = temporary(t), state = path.join(home, '.pointed');
+  fs.mkdirSync(state, { mode: 0o700 });
+  const server = await api(t, () => ({ body: { data: [] } }));
+  const config = path.join(state, 'config.json');
+  for (const value of ['{', 'null', '[]', '{"apiBaseUrl":false}', JSON.stringify({ apiBaseUrl: server.url + '/subpath' })]) {
+    fs.writeFileSync(config, value, { mode: 0o600 });
+    const result = await child([cli, 'auth', 'whoami'], home, { POINTED_API_KEY: 'fixture-key' });
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /Invalid Pointed|HTTPS API origin/);
+  }
+  fs.unlinkSync(config);
+  for (const resource of [undefined, null, 'https://app.usepointed.ai/api/cli']) {
+    fs.writeFileSync(path.join(state, 'credentials.json'), JSON.stringify({
+      resource, accessToken: 'fixture', refreshToken: 'fixture', expiresAt: Date.now() + 3600_000, tokenType: 'oauth',
+    }), { mode: 0o600 });
+    const result = await child([cli, 'auth', 'whoami'], home, { POINTED_API_URL: server.url });
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /Not authenticated/);
+  }
+  assert.equal(server.count(), 0);
+});
+
+test('authenticated requests never follow redirects, even on the same origin', async t => {
+  const seen = [];
+  const server = http.createServer((req, res) => {
+    seen.push(req.url);
+    if (req.url === '/redirect') { res.end('{"data":[]}'); return; }
+    res.writeHead(307, { location: '/redirect' });
+    res.end();
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const home = temporary(t);
+  for (const args of [['auth', 'whoami'], ['accounts', 'list']]) {
+    const result = await child([cli, ...args], home, {
+      POINTED_API_KEY: 'fixture-key', POINTED_API_URL: 'http://127.0.0.1:' + server.address().port,
+    });
+    assert.equal(result.code, 1);
+    assert.doesNotMatch(result.stderr, /fixture-key/);
+  }
+  assert.equal(seen.length, 2);
+  assert.ok(!seen.includes('/redirect'));
 });

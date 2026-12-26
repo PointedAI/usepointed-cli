@@ -171,17 +171,14 @@ export function createAuthCommand(openBrowser: typeof open = open): Command {
     .command("whoami")
     .description("Show current authentication status")
     .action(async () => {
-      const token = getAuthToken();
-      if (!token) {
-        printError(
-          "Not authenticated. Run `pointed auth login` or set POINTED_API_KEY.",
-        );
-        process.exit(1);
-      }
-
       try {
         const baseUrl = getApiBaseUrl();
+        const token = getAuthToken(baseUrl);
+        if (!token) {
+          throw new Error("Not authenticated. Run `pointed auth login` or set POINTED_API_KEY.");
+        }
         const response = await fetch(`${baseUrl}/api/cli/v1/auth/whoami`, {
+          redirect: "error",
           headers: {
             Authorization: `Bearer ${token}`,
             Accept: "application/json",
